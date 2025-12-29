@@ -1,0 +1,105 @@
+import numbers
+from itertools import product
+
+import numpy as np
+from sklearn.compose import TransformedTargetRegressor
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
+from sklearn.neural_network import MLPRegressor
+from sklearn.pipeline import make_pipeline
+from sklearn.svm import SVR
+from sklearn.preprocessing import StandardScaler
+from sklearn.tree import DecisionTreeRegressor
+
+from preproc import rem_nans
+import pandas as pd
+
+from regressors import get_models_gen
+
+
+def filter_rs(arr, repeat=None, species=None, ex_repeat=None, ex_species=None):
+    assert repeat is None or ex_repeat is None
+    assert species is None or ex_species is None
+    out = arr.copy()
+    if repeat:
+        if isinstance(repeat, numbers.Number):
+            repeat = [repeat]
+        out = out[np.isin(out[:, 2], repeat)]
+    if ex_repeat:
+        if isinstance(ex_repeat, numbers.Number):
+            ex_repeat = [ex_repeat]
+        out = out[~np.isin(out[:, 2], ex_repeat)]
+    if species:
+        if isinstance(species, numbers.Number):
+            species = [species]
+        out = out[np.isin(out[:, 0], species)]
+    if ex_species:
+        if isinstance(ex_species, numbers.Number):
+            ex_species = [ex_species]
+        out = out[~np.isin(out[:, 0], ex_species)]
+    return out
+
+
+def get_train_test(dfa, repeat, species, in_col_names, out_col_names, n2x, test_size=.2):
+    filtered = filter_rs(dfa, repeat=repeat, species=species)
+    in_cols = [n2x[c] for c in in_col_names]
+    out_cols = [n2x[c] for c in out_col_names]
+
+    filtered = rem_nans(filtered, in_cols + out_cols)
+
+    X = filtered[:, in_cols]
+    y = filtered[:, out_cols]
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=test_size, random_state=42)
+    return X_train, X_test, y_train, y_test
+
+def run_model(arr, model, cols, input_cols, output_cols, n2x, repeat, species):
+    in_col_names = [cols[x] for x in input_cols]
+    out_col_names = [cols[x] for x in output_cols]
+    X_train, X_test, y_train, y_test = get_train_test(arr, repeat, species, in_col_names, out_col_names, n2x)
+
+    scaler = StandardScaler()
+    input_pipeline = make_pipeline(scaler, model)
+    full_model = TransformedTargetRegressor(
+        regressor=input_pipeline,
+        transformer=StandardScaler()
+    )
+    full_model.fit(X_train, y_train)
+
+    train_score = full_model.score(X_train, y_train)
+    test_score = full_model.score(X_test, y_test)
+
+    ds = filter_rs(arr, ex_repeat=repeat, species=species)
+    ds = rem_nans(ds, input_cols + output_cols)
+    x = ds[:, input_cols]
+    y = ds[:, output_cols]
+    rest_score = full_model.score(x, y)
+    return train_score, test_score, rest_score
+
+
+if __name__ == '__main__':
+    p = r"augmented3.xlsx"
+    df = pd.read_excel(p, header=0)
+    cols = df.columns.to_list()
+
+    n2x = {k: i for i, k in enumerate(cols)}  # map column names to indices
+    dfa = df.to_numpy()
+
+    dfa = rem_nans(dfa)  # todo use other methods of handling nans
+
+    features = [
+                (['week', 'manure', 'ph'], ['hatch_cum']),
+                (['week', 'manure', 'ph'], ['cocoon']),
+                ]
+    sps = [1, 2]
+
+    for i, (m, feats, sp) in enumerate(product(get_models_gen(), features, sps)):
+        if i != 104:
+            continue
+        hparams, mdl = m
+        in_names, out_names = feats
+        in_cols = [n2x[c] for c in in_names]
+        out_cols = [n2x[c] for c in out_names]
+        rpt = 1
+
+        result = run_model(dfa, mdl, cols, in_cols, out_cols, n2x, rpt, sp)
+        print(i+1, hparams, mdl, feats, sp, 'result: ', result)
