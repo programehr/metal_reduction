@@ -77,7 +77,7 @@ def run_model(arr, model, cols, input_cols, output_cols, n2x, repeat, species):
 
 
 if __name__ == '__main__':
-    p = r"augmented3.xlsx"
+    p = r"data/augmented.xlsx"
     df = pd.read_excel(p, header=0)
     cols = df.columns.to_list()
 

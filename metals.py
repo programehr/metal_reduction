@@ -1,7 +1,7 @@
 import pandas as pd
 from ordered_set import OrderedSet
 
-p = r"d:\Mehrin\courses\Research\environment\Latif_Heavy_Metals\Heavy metal results.xlsx"
+p = r"data/Heavy metal results.xlsx"
 df = pd.read_excel(p, sheet_name='excels', engine='openpyxl')
 
 metal_names = ['As', 'Zn', 'Pb', 'Cd', 'C', 'Cr', 'Ni']
@@ -104,7 +104,7 @@ for metal_name in metal_names:
         col_names.append(name)
 
 out_df = pd.DataFrame(out_recs, columns=col_names)
-out_df.to_excel('metals_results2.xlsx', index=False, engine='openpyxl')
+out_df.to_excel('data/metals_results.xlsx', index=False, engine='openpyxl')
 
 
 

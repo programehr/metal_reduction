@@ -174,7 +174,7 @@ def compare_excel_files(file1_path, file2_path):
 # df2.to_excel('augmented.xlsx', index=False, header=False)
 
 if __name__ == '__main__':
-    p = r"E:\Mehrin\courses\Research\environment\Latif_Heavy_Metals\Latif_Heavy_Metals\file2.sav"
+    p = r"data/file2.sav"
     df, meta = pyreadstat.read_sav(p)
     df.columns = [c.lower() for c in df.columns]
     cols = df.columns.to_list()
@@ -226,7 +226,7 @@ if __name__ == '__main__':
     dfa = np.hstack((dfa, t1, t2, t3))
 
     df2 = pd.DataFrame(dfa)
-    df2.to_excel('augmented2.xlsx', index=False, header=cols)
+    df2.to_excel('data/augmented.xlsx', index=False, header=cols)
 
 
 
