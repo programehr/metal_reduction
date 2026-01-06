@@ -5,6 +5,7 @@ p = r"data/Heavy metal results.xlsx"
 df = pd.read_excel(p, sheet_name='excels', engine='openpyxl')
 
 metal_names = ['As', 'Zn', 'Pb', 'Cd', 'C', 'Cr', 'Ni']
+species_names = ['EF', 'AC']
 
 def related_pre(treatment, pre_treatments):
     # find the pre-treatment related to the given treatment
@@ -44,6 +45,7 @@ for i in range(df.shape[0]):
         n_worms = int(n_worms)
         treatments.add(treatment)
         types.add(species)
+        species = species_names.index(species) + 1
         numbers.add(n_worms)
         substrate = (treatment, species, n_worms)
         substrates.add(substrate)
