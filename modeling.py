@@ -11,7 +11,7 @@ from sklearn.svm import SVR
 from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeRegressor
 
-from preproc import rem_nans
+from utils import rem_nans
 import pandas as pd
 
 from regressors import get_models_gen

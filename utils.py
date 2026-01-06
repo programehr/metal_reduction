@@ -1,5 +1,7 @@
 import pandas as pd
 import numpy as np
+import pyreadstat
+
 
 def find_dataframe_differences(df1, df2):
     """
@@ -93,3 +95,63 @@ def arrays_equal(arr1, arr2, nans_equal=True):
     else:
         # Treat NaN values as not equal
         return np.array_equal(arr1, arr2)
+
+
+def save_to_excel(sav_path, excel_path):
+    """
+    Reads a .sav file and writes its contents to an Excel file.
+
+    Parameters:
+    - sav_path (str): Path to the input .sav file.
+    - excel_path (str): Path where the output .xlsx file will be saved.
+    """
+    # Read the .sav file
+    df, meta = pyreadstat.read_sav(sav_path)
+
+    # Write to Excel
+    df.to_excel(excel_path, index=False)
+
+
+def compare_excel_files(file1_path, file2_path):
+    """
+    compares columns of the same names of two Excel files.
+    NOTE: columns of different names are not checked.
+    """
+    df1 = pd.read_excel(file1_path)
+    df2 = pd.read_excel(file2_path)
+
+    # Check if all columns with the same name in both dataframes are equal
+    common_cols = df1.columns.intersection(df2.columns)
+    for col in common_cols:
+        if not df1[col].equals(df2[col]):
+            return False
+    return True
+
+
+def rem_nans_by_col(arr, col_ix):
+    n, m = arr.shape
+    ix = np.isnan(arr[:, col_ix])
+    return arr[~ix, :]
+
+
+def rem_nans(arr, cols=None):
+    if cols is None:
+        cols = range(arr.shape[1])
+    for c in cols:
+        arr = rem_nans_by_col(arr, c)
+    return arr
+
+
+def rem_nans_by_col_df(arr, col_name):
+    isna = arr[col_name].isna()
+    return arr.loc[~isna]
+
+
+def rem_nans_df(arr, col_names=None):
+    if col_names is None:
+        col_names = arr.columns
+    for c in col_names:
+        arr = rem_nans_by_col_df(arr, c)
+    return arr
+
+
