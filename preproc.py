@@ -51,6 +51,15 @@ def code_to_ph(code):
     return _ph[code - 1]
 
 
+def add_missing_cols(in_df):
+    # the file for 15 worms 'file15.sav' did not contain some columns
+    df = in_df.copy()
+    df['CVR'] = df['V.Cocoon'] / df['Cocoon']
+    df['H.C'] = df['hatchlings'] / df['V.Cocoon']
+    df['HVR'] = 1 - df['Mortality'] / df['hatchlings']
+    return df
+
+
 def add_cum_col(arr, key_cols, base_col, val_col):
     """
     Add a column of accumulative values.
@@ -131,8 +140,19 @@ def compute_cum_chunk(arr, val_col):
 # df2.to_excel('augmented.xlsx', index=False, header=False)
 
 if __name__ == '__main__':
-    p = r"data/file2.sav"
-    df, meta = pyreadstat.read_sav(p)
+    p1 = r"data/file2.sav"
+    df1, meta1 = pyreadstat.read_sav(p1)
+    df1['n_worms'] = 30
+    df1.drop(columns='filter_$', inplace=True)
+
+    p2 = r"data/file15.sav"
+    df2, meta2 = pyreadstat.read_sav(p2)
+    df2['n_worms'] = 15
+
+    df2 = add_missing_cols(df2)
+
+    df = pd.concat([df1, df2], ignore_index=True)
+
     df.columns = [c.lower() for c in df.columns]
     cols = df.columns.to_list()
     cols += ['manure', 'ph',
@@ -164,7 +184,7 @@ if __name__ == '__main__':
     dfa = np.concat((dfa, vhatch), 1)
 
     # add cumulative columns
-    key_cols_names = ['species', 'substrate', 'repete']
+    key_cols_names = ['species', 'substrate', 'repete', 'n_worms']
     cols_for_cum_names = ['vhatch', 'cocoon', 'v.cocoon', 'hatchlings', 'mortality']
     key_cols = [n2x[x] for x in key_cols_names]
     cols_for_cum = [n2x[x] for x in cols_for_cum_names]
