@@ -11,7 +11,7 @@ from sklearn.svm import SVR
 from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeRegressor
 
-from utils import rem_nans
+from utils import rem_nans, rem_nans_df
 import pandas as pd
 
 from regressors import get_models_gen
@@ -72,6 +72,83 @@ def run_model(arr, model, cols, input_cols, output_cols, n2x, repeat, species):
     ds = rem_nans(ds, input_cols + output_cols)
     x = ds[:, input_cols]
     y = ds[:, output_cols]
+    rest_score = full_model.score(x, y)
+    return train_score, test_score, rest_score
+
+
+def filter_rs_df(df, repeat=None, species=None, ex_repeat=None, ex_species=None,
+                 repeat_col='repete', species_col='species'):
+    """
+    Filter DataFrame by repeat and species values using column names.
+
+    Parameters:
+    - df: Input DataFrame
+    - repeat: Include specific repeat values (None to ignore)
+    - species: Include specific species values (None to ignore)
+    - ex_repeat: Exclude specific repeat values (None to ignore)
+    - ex_species: Exclude specific species values (None to ignore)
+    - repeat_col: Name of the repeat column (default 'repete')
+    - species_col: Name of the species column (default 'species')
+
+    Returns:
+    - Filtered DataFrame
+    """
+    assert repeat is None or ex_repeat is None
+    assert species is None or ex_species is None
+
+    out = df.copy()
+
+    if repeat is not None:
+        if isinstance(repeat, numbers.Number):
+            repeat = [repeat]
+        out = out[out[repeat_col].isin(repeat)]
+
+    if ex_repeat is not None:
+        if isinstance(ex_repeat, numbers.Number):
+            ex_repeat = [ex_repeat]
+        out = out[~out[repeat_col].isin(ex_repeat)]
+
+    if species is not None:
+        if isinstance(species, numbers.Number):
+            species = [species]
+        out = out[out[species_col].isin(species)]
+
+    if ex_species is not None:
+        if isinstance(ex_species, numbers.Number):
+            ex_species = [ex_species]
+        out = out[~out[species_col].isin(ex_species)]
+
+    return out
+
+
+def get_train_test_df(df, repeat, species, in_col_names, out_col_names, test_size=.2):
+    filtered = filter_rs_df(df, repeat=repeat, species=species)
+
+    filtered = rem_nans_df(filtered, in_col_names + in_col_names)
+
+    X = filtered[in_col_names]
+    y = filtered[out_col_names]
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=test_size, random_state=42)
+    return X_train, X_test, y_train, y_test
+
+def run_model_df(df, model, in_col_names, out_col_names, repeat, species):
+    X_train, X_test, y_train, y_test = get_train_test_df(df, repeat, species, in_col_names, out_col_names)
+
+    scaler = StandardScaler()
+    input_pipeline = make_pipeline(scaler, model)
+    full_model = TransformedTargetRegressor(
+        regressor=input_pipeline,
+        transformer=StandardScaler()
+    )
+    full_model.fit(X_train, y_train)
+
+    train_score = full_model.score(X_train, y_train)
+    test_score = full_model.score(X_test, y_test)
+
+    ds = filter_rs_df(df, ex_repeat=repeat, species=species)
+    ds = rem_nans_df(ds, in_col_names + out_col_names)
+    x = ds[in_col_names]
+    y = ds[out_col_names]
     rest_score = full_model.score(x, y)
     return train_score, test_score, rest_score
 
