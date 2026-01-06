@@ -79,6 +79,19 @@ def rem_nans(arr, cols=None):
     return arr
 
 
+def rem_nans_by_col_df(arr, col_name):
+    isna = arr[col_name].isna()
+    return arr.loc[~isna]
+
+
+def rem_nans_df(arr, col_names=None):
+    if col_names is None:
+        col_names = arr.columns
+    for c in col_names:
+        arr = rem_nans_by_col_df(arr, c)
+    return arr
+
+
 def add_cum_col(arr, key_cols, base_col, val_col):
     """
     Add a column of accumulative values.
