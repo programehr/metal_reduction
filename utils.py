@@ -155,3 +155,6 @@ def rem_nans_df(arr, col_names=None):
     return arr
 
 
+def MRE(model, x, y):
+    # mean relative error
+    return np.mean(np.abs(model.predict(x) - y) / y)
