@@ -56,6 +56,48 @@ for i in range(df.shape[0]):
     else:
         pre_treatments[treatment] = i
 
+out_recs = []
+for i in range(df.shape[0]):
+    row = df.loc[i]
+    species  = row['species']
+    n_worms  = row['n_worms']
+    treatment = row['treatment']
+    if species != 'pre':
+        n_worms = int(n_worms)
+        manure, ph = treatment_to_manure_ph(treatment)
+        species = species_names.index(species) + 1
+        substrate = (treatment, species, n_worms)
+        stage = int(row['stage'])
+        pre = related_pre(treatment, pre_treatments.keys())
+        pre_index = pre_treatments[pre]
+        E = substrate[2]
+        t = stage * 45
+
+        acidity0 = df.loc[pre_index]['acidity']
+        cond0  = df.loc[pre_index]['cond']
+        acidity = row['acidity']
+        cond = row['cond']
+
+        rec = []
+        for metal_name in metal_names:
+            m_t = row[metal_name]
+            m0 = df.loc[pre_index][metal_name]
+            avg = (m0 + m_t)/2
+            dif = m0 - m_t
+            gamma = dif/(avg * E * t)
+            rec += (m0, m_t, dif, avg, gamma)
+        out_recs.append(substrate + (stage, manure, ph)+ (acidity0, cond0, acidity, cond) + tuple(rec))
+
+col_names = ['treatment', 'species', 'n_worms', 'stage'] + ['manure', 'ph'] + ['acidity0', 'cond0', 'acidity', 'cond']
+col_names_per_metal = ['m0', 'm_t', 'dif', 'avg', 'gamma']
+for metal_name in metal_names:
+    for c in col_names_per_metal:
+        name = metal_name + ' ' + c
+        col_names.append(name)
+
+out_df = pd.DataFrame(out_recs, columns=col_names)
+out_df.to_excel('data/metals_results_details.xlsx', index=False, engine='openpyxl')
+
 # each substrate has two stages
 substrate_stage_indices = {}  # this mapping uses substrate+stage as the key
 for substrate in substrates:
