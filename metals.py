@@ -62,6 +62,7 @@ for i in range(df.shape[0]):
     species  = row['species']
     n_worms  = row['n_worms']
     treatment = row['treatment']
+    repeat = row['repeat']
     if species != 'pre':
         n_worms = int(n_worms)
         manure, ph = treatment_to_manure_ph(treatment)
@@ -86,9 +87,9 @@ for i in range(df.shape[0]):
             dif = m0 - m_t
             gamma = dif/(avg * E * t)
             rec += (m0, m_t, dif, avg, gamma)
-        out_recs.append(substrate + (stage, manure, ph)+ (acidity0, cond0, acidity, cond) + tuple(rec))
+        out_recs.append(substrate + (stage, repeat, manure, ph)+ (acidity0, cond0, acidity, cond) + tuple(rec))
 
-col_names = ['treatment', 'species', 'n_worms', 'stage'] + ['manure', 'ph'] + ['acidity0', 'cond0', 'acidity', 'cond']
+col_names = ['treatment', 'species', 'n_worms', 'stage', 'repeat'] + ['manure', 'ph'] + ['acidity0', 'cond0', 'acidity', 'cond']
 col_names_per_metal = ['m0', 'm_t', 'dif', 'avg', 'gamma']
 for metal_name in metal_names:
     for c in col_names_per_metal:
@@ -100,7 +101,7 @@ out_df.to_excel('data/metals_results_details.xlsx', index=False, engine='openpyx
 
 # This is an alternative way of averaging. Note that different record orders may be produced
 grouping_atts = ['treatment', 'species', 'n_worms', 'stage']
-t = out_df.groupby(grouping_atts).agg('mean').reset_index()
+t = out_df.groupby(grouping_atts).agg('mean').drop(columns='repeat').reset_index()
 t.to_excel('data/metals_results.xlsx', index=False, engine='openpyxl')
 
 
