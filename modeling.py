@@ -2,9 +2,10 @@ import numbers
 from itertools import product
 
 import numpy as np
+from numpy import array as npa
 from sklearn.compose import TransformedTargetRegressor
 from sklearn.linear_model import LinearRegression
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import train_test_split, KFold
 from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.svm import SVR
@@ -149,10 +150,14 @@ def run_model_df(df, model, in_col_names, out_col_names, repeat, species):
 
     ds = filter_rs_df(df, ex_repeat=repeat, species=species)
     ds = rem_nans_df(ds, in_col_names + out_col_names)
-    x = ds[in_col_names]
-    y = ds[out_col_names]
-    rest_score = full_model.score(x, y)
-    rest_mre = MRE(full_model, x, y)
+    if ds.shape[0] > 0 and repeat is not None:
+        x = ds[in_col_names]
+        y = ds[out_col_names]
+        rest_score = full_model.score(x, y)
+        rest_mre = MRE(full_model, x, y)
+    else:
+        # either `repeat` contains all values (or is None) or there are many nans.
+        rest_score, rest_mre = None, None
     return train_score, test_score, rest_score, train_mre, test_mre, rest_mre
 
 
