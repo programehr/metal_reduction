@@ -124,7 +124,7 @@ def filter_rs_df(df, repeat=None, species=None, ex_repeat=None, ex_species=None,
 def get_train_test_df(df, repeat, species, in_col_names, out_col_names, test_size=.2):
     filtered = filter_rs_df(df, repeat=repeat, species=species)
 
-    filtered = rem_nans_df(filtered, in_col_names + in_col_names)
+    filtered = rem_nans_df(filtered, in_col_names + out_col_names)
 
     X = filtered[in_col_names]
     y = filtered[out_col_names]
