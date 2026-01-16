@@ -11,7 +11,7 @@ from sklearn.svm import SVR
 from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeRegressor
 
-from utils import rem_nans, rem_nans_df
+from utils import rem_nans, rem_nans_df, MRE
 import pandas as pd
 
 from regressors import get_models_gen
@@ -144,13 +144,16 @@ def run_model_df(df, model, in_col_names, out_col_names, repeat, species):
 
     train_score = full_model.score(X_train, y_train)
     test_score = full_model.score(X_test, y_test)
+    train_mre = MRE(full_model, X_train, y_train)
+    test_mre = MRE(full_model, X_test, y_test)
 
     ds = filter_rs_df(df, ex_repeat=repeat, species=species)
     ds = rem_nans_df(ds, in_col_names + out_col_names)
     x = ds[in_col_names]
     y = ds[out_col_names]
     rest_score = full_model.score(x, y)
-    return train_score, test_score, rest_score
+    rest_mre = MRE(full_model, x, y)
+    return train_score, test_score, rest_score, train_mre, test_mre, rest_mre
 
 
 if __name__ == '__main__':
