@@ -158,15 +158,12 @@ if __name__ == '__main__':
     df = pd.read_excel(p, header=0)
     cols = df.columns.to_list()
 
-    n2x = {k: i for i, k in enumerate(cols)}  # map column names to indices
-    dfa = df.to_numpy()
-
-    dfa = rem_nans(dfa)  # todo use other methods of handling nans
+    df = rem_nans_df(df)  # todo use other methods of handling nans
 
     features = [
-                (['week', 'manure', 'ph'], ['hatch_cum']),
-                (['week', 'manure', 'ph'], ['cocoon']),
-                ]
+        (['week', 'manure', 'ph'], ['hatch_cum']),
+        (['week', 'manure', 'ph'], ['cocoon']),
+    ]
     sps = [1, 2]
 
     for i, (m, feats, sp) in enumerate(product(get_models_gen(), features, sps)):
@@ -174,9 +171,7 @@ if __name__ == '__main__':
             continue
         hparams, mdl = m
         in_names, out_names = feats
-        in_cols = [n2x[c] for c in in_names]
-        out_cols = [n2x[c] for c in out_names]
         rpt = 1
 
-        result = run_model(dfa, mdl, cols, in_cols, out_cols, n2x, rpt, sp)
-        print(i+1, hparams, mdl, feats, sp, 'result: ', result)
+        result = run_model_df(df, mdl, in_names, out_names, rpt, sp)
+        print(i + 1, hparams, mdl, feats, sp, 'result: ', result)
