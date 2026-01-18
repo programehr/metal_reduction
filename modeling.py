@@ -78,7 +78,7 @@ def run_model(arr, model, cols, input_cols, output_cols, n2x, repeat, species):
 
 
 def filter_rs_df(df, repeat=None, species=None, ex_repeat=None, ex_species=None,
-                 repeat_col='repete', species_col='species'):
+                 repeat_col=None, species_col='species'):
     """
     Filter DataFrame by repeat and species values using column names.
 
@@ -88,7 +88,7 @@ def filter_rs_df(df, repeat=None, species=None, ex_repeat=None, ex_species=None,
     - species: Include specific species values (None to ignore)
     - ex_repeat: Exclude specific repeat values (None to ignore)
     - ex_species: Exclude specific species values (None to ignore)
-    - repeat_col: Name of the repeat column (default 'repete')
+    - repeat_col: Name of the repeat column (default None (try to find automatically))
     - species_col: Name of the species column (default 'species')
 
     Returns:
@@ -96,6 +96,9 @@ def filter_rs_df(df, repeat=None, species=None, ex_repeat=None, ex_species=None,
     """
     assert repeat is None or ex_repeat is None
     assert species is None or ex_species is None
+
+    if not repeat_col:
+        repeat_col = [col for col in df.columns if col.lower() in ['repeat', 'repete']][0]
 
     out = df.copy()
 
