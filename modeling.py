@@ -164,6 +164,51 @@ def run_model_df(df, model, in_col_names, out_col_names, repeat, species):
     return train_score, test_score, rest_score, train_mre, test_mre, rest_mre
 
 
+def run_model_kf(main_df, model, in_col_names, out_col_names, repeat, species, random_state=42):
+    # similar to `run_model_df` but use k fold
+    df = filter_rs_df(main_df, repeat=repeat, species=species)
+    df = rem_nans_df(df, in_col_names + out_col_names)
+
+    rest_ds = filter_rs_df(main_df, ex_repeat=repeat, species=species)
+    rest_ds = rem_nans_df(rest_ds, in_col_names + out_col_names)
+
+    kf = KFold(n_splits=5, shuffle=True, random_state=random_state)
+    kfspl = kf.split(df)
+    all_metrics = []
+    for train_index, test_index in kfspl:
+        train_x = df.iloc[train_index][in_col_names]
+        train_y = df.iloc[train_index][out_col_names]
+        test_x = df.iloc[test_index][in_col_names]
+        test_y = df.iloc[test_index][out_col_names]
+
+        scaler = StandardScaler()
+        input_pipeline = make_pipeline(scaler, model)
+        full_model = TransformedTargetRegressor(
+            regressor=input_pipeline,
+            transformer=StandardScaler()
+        )
+        full_model.fit(train_x, train_y)
+
+        train_score = full_model.score(train_x, train_y)
+        test_score = full_model.score(test_x, test_y)
+        train_mre = MRE(full_model, train_x, train_y)
+        test_mre = MRE(full_model, test_x, test_y)
+
+        if rest_ds.shape[0] > 0 and repeat is not None:
+            x = rest_ds[in_col_names]
+            y = rest_ds[out_col_names]
+            rest_score = full_model.score(x, y)
+            rest_mre = MRE(full_model, x, y)
+        else:
+            # either `repeat` contains all values (or is None) or there are many nans.
+            rest_score, rest_mre = np.nan, np.nan
+        metrics = [train_score, test_score, rest_score, train_mre, test_mre, rest_mre]
+
+        all_metrics.append(metrics)
+    all_metrics = npa(all_metrics)
+    return all_metrics
+
+
 if __name__ == '__main__':
     p = r"data/augmented.xlsx"
     df = pd.read_excel(p, header=0)
