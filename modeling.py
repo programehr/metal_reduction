@@ -125,18 +125,18 @@ def filter_rs_df(df, repeat=None, species=None, ex_repeat=None, ex_species=None,
     return out
 
 
-def get_train_test_df(df, repeat, species, in_col_names, out_col_names, test_size=.2):
+def get_train_test_df(df, repeat, species, in_col_names, out_col_name, test_size=.2):
     filtered = filter_rs_df(df, repeat=repeat, species=species)
 
-    filtered = rem_nans_df(filtered, in_col_names + out_col_names)
+    filtered = rem_nans_df(filtered, in_col_names + [out_col_name])
 
     X = filtered[in_col_names]
-    y = filtered[out_col_names]
+    y = filtered[out_col_name]
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=test_size, random_state=42)
     return X_train, X_test, y_train, y_test
 
-def run_model_df(df, model, in_col_names, out_col_names, repeat, species):
-    X_train, X_test, y_train, y_test = get_train_test_df(df, repeat, species, in_col_names, out_col_names)
+def run_model_df(df, model, in_col_names, out_col_name, repeat, species):
+    X_train, X_test, y_train, y_test = get_train_test_df(df, repeat, species, in_col_names, out_col_name)
 
     scaler = StandardScaler()
     input_pipeline = make_pipeline(scaler, model)
@@ -152,10 +152,10 @@ def run_model_df(df, model, in_col_names, out_col_names, repeat, species):
     test_mre = MRE(full_model, X_test, y_test)
 
     ds = filter_rs_df(df, ex_repeat=repeat, species=species)
-    ds = rem_nans_df(ds, in_col_names + out_col_names)
+    ds = rem_nans_df(ds, in_col_names + [out_col_name])
     if ds.shape[0] > 0 and repeat is not None:
         x = ds[in_col_names]
-        y = ds[out_col_names]
+        y = ds[out_col_name]
         rest_score = full_model.score(x, y)
         rest_mre = MRE(full_model, x, y)
     else:
@@ -164,22 +164,22 @@ def run_model_df(df, model, in_col_names, out_col_names, repeat, species):
     return train_score, test_score, rest_score, train_mre, test_mre, rest_mre
 
 
-def run_model_kf(main_df, model, in_col_names, out_col_names, repeat, species, random_state=42):
+def run_model_kf(main_df, model, in_col_names, out_col_name, repeat, species, random_state=42):
     # similar to `run_model_df` but use k fold
     df = filter_rs_df(main_df, repeat=repeat, species=species)
-    df = rem_nans_df(df, in_col_names + out_col_names)
+    df = rem_nans_df(df, in_col_names + [out_col_name])
 
     rest_ds = filter_rs_df(main_df, ex_repeat=repeat, species=species)
-    rest_ds = rem_nans_df(rest_ds, in_col_names + out_col_names)
+    rest_ds = rem_nans_df(rest_ds, in_col_names + [out_col_name])
 
     kf = KFold(n_splits=5, shuffle=True, random_state=random_state)
     kfspl = kf.split(df)
     all_metrics = []
     for train_index, test_index in kfspl:
         train_x = df.iloc[train_index][in_col_names]
-        train_y = df.iloc[train_index][out_col_names]
+        train_y = df.iloc[train_index][out_col_name]
         test_x = df.iloc[test_index][in_col_names]
-        test_y = df.iloc[test_index][out_col_names]
+        test_y = df.iloc[test_index][out_col_name]
 
         scaler = StandardScaler()
         input_pipeline = make_pipeline(scaler, model)
@@ -196,7 +196,7 @@ def run_model_kf(main_df, model, in_col_names, out_col_names, repeat, species, r
 
         if rest_ds.shape[0] > 0 and repeat is not None:
             x = rest_ds[in_col_names]
-            y = rest_ds[out_col_names]
+            y = rest_ds[out_col_name]
             rest_score = full_model.score(x, y)
             rest_mre = MRE(full_model, x, y)
         else:
@@ -217,8 +217,8 @@ if __name__ == '__main__':
     df = rem_nans_df(df)  # todo use other methods of handling nans
 
     features = [
-        (['week', 'manure', 'ph'], ['hatch_cum']),
-        (['week', 'manure', 'ph'], ['cocoon']),
+        (['week', 'manure', 'ph'], 'hatch_cum'),
+        (['week', 'manure', 'ph'], 'cocoon'),
     ]
     sps = [1, 2]
 
@@ -226,8 +226,8 @@ if __name__ == '__main__':
         if i != 104:
             continue
         hparams, mdl = m
-        in_names, out_names = feats
+        in_names, out_name = feats
         rpt = 1
 
-        result = run_model_df(df, mdl, in_names, out_names, rpt, sp)
+        result = run_model_df(df, mdl, in_names, out_name, rpt, sp)
         print(i + 1, hparams, mdl, feats, sp, 'result: ', result)
