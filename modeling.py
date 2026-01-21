@@ -125,18 +125,19 @@ def filter_rs_df(df, repeat=None, species=None, ex_repeat=None, ex_species=None,
     return out
 
 
-def get_train_test_df(df, repeat, species, in_col_names, out_col_name, test_size=.2):
+def get_train_test_df(df, repeat, species, in_col_names, out_col_name, test_size=.2, random_state=42):
     filtered = filter_rs_df(df, repeat=repeat, species=species)
 
     filtered = rem_nans_df(filtered, in_col_names + [out_col_name])
 
     X = filtered[in_col_names]
     y = filtered[out_col_name]
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=test_size, random_state=42)
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=test_size, random_state=random_state)
     return X_train, X_test, y_train, y_test
 
-def run_model_df(df, model, in_col_names, out_col_name, repeat, species):
-    X_train, X_test, y_train, y_test = get_train_test_df(df, repeat, species, in_col_names, out_col_name)
+def run_model_df(df, model, in_col_names, out_col_name, repeat, species, random_state=42):
+    X_train, X_test, y_train, y_test = get_train_test_df(df, repeat, species, in_col_names, out_col_name,
+                                                         random_state=random_state)
 
     scaler = StandardScaler()
     input_pipeline = make_pipeline(scaler, model)
