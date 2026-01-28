@@ -3,16 +3,17 @@ from itertools import product
 
 import numpy as np
 from numpy import array as npa
+from sklearn import clone
 from sklearn.compose import TransformedTargetRegressor
 from sklearn.linear_model import LinearRegression
 from sklearn.model_selection import train_test_split, KFold
 from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.svm import SVR
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import StandardScaler, FunctionTransformer
 from sklearn.tree import DecisionTreeRegressor
 
-from utils import rem_nans, rem_nans_df, MRE
+from utils import rem_nans, rem_nans_df, MRE, log_transform, exp_transform
 import pandas as pd
 
 from regressors import get_models_gen
@@ -135,12 +136,14 @@ def get_train_test_df(df, repeat, species, in_col_names, out_col_name, test_size
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=test_size, random_state=random_state)
     return X_train, X_test, y_train, y_test
 
-def run_model_df(df, model, in_col_names, out_col_name, repeat, species, random_state=42):
+def run_model_df(df, model, in_col_names, out_col_name, repeat, species, target_log=False, random_state=42):
     X_train, X_test, y_train, y_test = get_train_test_df(df, repeat, species, in_col_names, out_col_name,
                                                          random_state=random_state)
 
+    model_copy = clone(model)
     scaler = StandardScaler()
     input_pipeline = make_pipeline(scaler, model)
+    input_pipeline = make_pipeline(scaler, model_copy)
     full_model = TransformedTargetRegressor(
         regressor=input_pipeline,
         transformer=StandardScaler()
@@ -183,7 +186,8 @@ def run_model_kf(main_df, model, in_col_names, out_col_name, repeat, species, ra
         test_y = df.iloc[test_index][out_col_name]
 
         scaler = StandardScaler()
-        input_pipeline = make_pipeline(scaler, model)
+        model_copy = clone(model)
+        input_pipeline = make_pipeline(scaler, model_copy)
         full_model = TransformedTargetRegressor(
             regressor=input_pipeline,
             transformer=StandardScaler()
