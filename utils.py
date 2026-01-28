@@ -1,6 +1,9 @@
+from itertools import combinations
+
 import pandas as pd
 import numpy as np
 import pyreadstat
+from pandas.core.computation.ops import isnumeric
 
 
 def find_dataframe_differences(df1, df2):
@@ -158,3 +161,17 @@ def rem_nans_df(arr, col_names=None):
 def MRE(model, x, y):
     # mean relative error
     return np.mean(np.abs(model.predict(x) - y) / y)
+
+
+def subsets(x):
+    for i in range(1, len(x)+1):
+        comb = combinations(x, i)
+        for x0 in comb:
+            yield x0
+
+def log_transform(y):
+    return np.log(y)
+
+def exp_transform(z):
+    return np.exp(z)
+

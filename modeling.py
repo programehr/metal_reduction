@@ -142,11 +142,16 @@ def run_model_df(df, model, in_col_names, out_col_name, repeat, species, target_
 
     model_copy = clone(model)
     scaler = StandardScaler()
-    input_pipeline = make_pipeline(scaler, model)
     input_pipeline = make_pipeline(scaler, model_copy)
+    if target_log:
+        target_pipe = make_pipeline(
+                    FunctionTransformer(log_transform, inverse_func=exp_transform),
+                            StandardScaler())
+    else:
+        target_pipe = StandardScaler()
     full_model = TransformedTargetRegressor(
         regressor=input_pipeline,
-        transformer=StandardScaler()
+        transformer=target_pipe
     )
     full_model.fit(X_train, y_train)
 
@@ -168,7 +173,7 @@ def run_model_df(df, model, in_col_names, out_col_name, repeat, species, target_
     return train_score, test_score, rest_score, train_mre, test_mre, rest_mre
 
 
-def run_model_kf(main_df, model, in_col_names, out_col_name, repeat, species, random_state=42):
+def run_model_kf(main_df, model, in_col_names, out_col_name, repeat, species, target_log=False, random_state=42):
     # similar to `run_model_df` but use k fold
     df = filter_rs_df(main_df, repeat=repeat, species=species)
     df = rem_nans_df(df, in_col_names + [out_col_name])
@@ -188,9 +193,15 @@ def run_model_kf(main_df, model, in_col_names, out_col_name, repeat, species, ra
         scaler = StandardScaler()
         model_copy = clone(model)
         input_pipeline = make_pipeline(scaler, model_copy)
+        if target_log:
+            target_pipe = make_pipeline(
+                FunctionTransformer(log_transform, inverse_func=exp_transform),
+                StandardScaler())
+        else:
+            target_pipe = StandardScaler()
         full_model = TransformedTargetRegressor(
             regressor=input_pipeline,
-            transformer=StandardScaler()
+            transformer=target_pipe
         )
         full_model.fit(train_x, train_y)
 
