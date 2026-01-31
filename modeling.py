@@ -173,6 +173,19 @@ def run_model_df(df, model, in_col_names, out_col_name, repeat, species, target_
     return train_score, test_score, rest_score, train_mre, test_mre, rest_mre
 
 
+def run_model_df_repeat(df, model, incolnames, outcolname, repeat, species, target_log=False,
+                        rand_states=(42, 20, 17, 60, 99)):
+    model_copy = clone(model)
+    all_metrics = []
+    for j, rand_state in enumerate(rand_states):
+        metrics = run_model_df(df, model_copy, incolnames, outcolname, repeat=repeat, species=species,
+                                    target_log=target_log,
+                                   random_state=rand_state)
+        all_metrics.append(metrics)
+    all_metrics = npa(all_metrics)
+    return all_metrics
+
+
 def run_model_kf(main_df, model, in_col_names, out_col_name, repeat, species, target_log=False, random_state=42):
     # similar to `run_model_df` but use k fold
     df = filter_rs_df(main_df, repeat=repeat, species=species)
@@ -220,6 +233,19 @@ def run_model_kf(main_df, model, in_col_names, out_col_name, repeat, species, ta
             rest_score, rest_mre = np.nan, np.nan
         metrics = [train_score, test_score, rest_score, train_mre, test_mre, rest_mre]
 
+        all_metrics.append(metrics)
+    all_metrics = npa(all_metrics)
+    return all_metrics
+
+
+def run_model_kf_repeat(df, model, incolnames, outcolname, repeat, species, target_log=False,
+                        rand_states=(42, 20, 17, 60, 99)):
+    model_copy = clone(model)
+    all_metrics = []
+    for j, rand_state in enumerate(rand_states):
+        metrics = run_model_kf(df, model_copy, incolnames, outcolname, repeat=repeat, species=species,
+                                    target_log=target_log,
+                                   random_state=rand_state)
         all_metrics.append(metrics)
     all_metrics = npa(all_metrics)
     return all_metrics
