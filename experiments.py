@@ -10,6 +10,42 @@ from utils import MRE, subsets
 metal_names = ['As', 'Zn', 'Pb', 'Cd', 'C', 'Cr', 'Ni']
 rand_states = [42, 20, 17, 60, 99]
 
+
+def get_features(metal_name, metal_names, input_log=True, output_log=True,
+                 include_birth=False, include_other_finals=False, include_final_cond=False,
+                 include_other_inits=True):
+    if input_log:
+        log_infix = ' log '
+    else:
+        log_infix = ' '
+    # incolnames = []
+    incolnames = ['n_worms',
+                  'stage',
+                  'manure',
+                  'ph',
+                  'acidity0',
+                  'cond0',
+                  # 'acidity',
+                  # 'cond',
+                  ]
+    if include_birth:
+        incolnames += ['vhatch_cum', 'cocoon_cum', 'vcocoon_cum', 'hatch_cum']
+    incolnames += [f'{metal_name}{log_infix}m0']
+    if include_other_inits:
+        incolnames += [f'{met}{log_infix}m0' for met in metal_names if met != metal_name]
+    if include_other_finals:
+        incolnames += [f'{met}{log_infix}m_t' for met in metal_names if met != metal_name]
+
+    outcolname = f'{metal_name} m_t'  # fixme
+    # NB: log must not be used for target even if target_log is True
+    # because the pipeline takes care of that
+
+    if outcolname in incolnames:
+        incolnames.remove(outcolname)
+
+    return incolnames, outcolname
+
+
 df1 = pd.read_excel('data/augmented.xlsx')
 df1.rename(columns={'repete': 'repeat'}, inplace=True)
 df1 = df1[df1['week']==7]
@@ -41,7 +77,7 @@ input_log = True
 # input_log = False
 target_log = True
 # target_log = False
-include_final_cond = True  # whether to include final acidity and cond as input features
+include_final_cond = False  # whether to include final acidity and cond as input features
 
 species = 2
 if input_log:
@@ -49,30 +85,10 @@ if input_log:
 else:
     log_infix = ' '
 for metal_name in metal_names:
-    # incolnames = []
-    incolnames = ['n_worms',
-     'stage',
-     'manure',
-     'ph',
-     'acidity0',
-     'cond0',
-     # 'acidity',
-     # 'cond',
-                  ]
-    if include_birth:
-        incolnames += ['vhatch_cum', 'cocoon_cum', 'vcocoon_cum','hatch_cum']
-    incolnames += [f'{metal_name}{log_infix}m0']
-    if include_other_inits:
-        incolnames += [f'{met}{log_infix}m0' for met in metal_names if met != metal_name]
-    if include_other_finals:
-        incolnames += [f'{met}{log_infix}m_t' for met in metal_names if met != metal_name]
+    incolnames, outcolname = get_features(metal_name, metal_names, input_log=input_log, output_log=target_log,
+                                          include_birth=include_birth, include_other_finals=include_other_finals,
+                                          include_final_cond=include_final_cond, include_other_inits=include_other_inits)
 
-    outcolname = f'{metal_name} m_t'  # fixme
-    # NB: log must not be used for target even if target_log is True
-    # because the pipeline takes care of that
-
-    if outcolname in incolnames:
-        incolnames.remove(outcolname)
 
     for i, (hyp, model) in enumerate(get_models_gen()):
         # all_metrics = run_model_kf(df, model, incolnames, outcolname, repeat=None, species=species)
