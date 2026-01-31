@@ -1,8 +1,6 @@
 import pandas as pd
 from ordered_set import OrderedSet
 
-p = r"data/Heavy metal results.xlsx"
-df = pd.read_excel(p, sheet_name='excels', engine='openpyxl')
 
 metal_names = ['As', 'Zn', 'Pb', 'Cd', 'C', 'Cr', 'Ni']
 species_names = ['EF', 'AC']
@@ -29,80 +27,80 @@ def treatment_to_manure_ph(treatment):
     ph = int('ph' in treatment)
     return manure_ratio, ph
 
+if __name__ == '__main__':
+    p = r"data/Heavy metal results.xlsx"
+    df = pd.read_excel(p, sheet_name='excels', engine='openpyxl')
 
-substrates = OrderedSet()  # list of all substrate names
-treatments = OrderedSet()  # list of all treatment names
-pre_treatments = {}  # a dictionary that maps pre-treatment names to their record index
-types = OrderedSet()  # names of worm species
-numbers = OrderedSet()
-substrate_indices = {}  # dictionary that maps each substrate to corresponding records
-for i in range(df.shape[0]):
-    row = df.loc[i]
-    species = row['species']
-    n_worms = row['n_worms']
-    treatment = row['treatment']
-    if species != 'pre':
-        n_worms = int(n_worms)
-        treatments.add(treatment)
-        types.add(species)
-        species = species_names.index(species) + 1
-        numbers.add(n_worms)
-        substrate = (treatment, species, n_worms)
-        substrates.add(substrate)
-        if substrate not in substrate_indices:
-            substrate_indices[substrate] = []
-        substrate_indices[substrate].append(i)
+    substrates = OrderedSet()  # list of all substrate names
+    treatments = OrderedSet()  # list of all treatment names
+    pre_treatments = {}  # a dictionary that maps pre-treatment names to their record index
+    types = OrderedSet()  # names of worm species
+    numbers = OrderedSet()
+    substrate_indices = {}  # dictionary that maps each substrate to corresponding records
+    for i in range(df.shape[0]):
+        row = df.loc[i]
+        species = row['species']
+        n_worms = row['n_worms']
+        treatment = row['treatment']
+        if species != 'pre':
+            n_worms = int(n_worms)
+            treatments.add(treatment)
+            types.add(species)
+            species = species_names.index(species) + 1
+            numbers.add(n_worms)
+            substrate = (treatment, species, n_worms)
+            substrates.add(substrate)
+            if substrate not in substrate_indices:
+                substrate_indices[substrate] = []
+            substrate_indices[substrate].append(i)
 
-    else:
-        pre_treatments[treatment] = i
+        else:
+            pre_treatments[treatment] = i
 
-out_recs = []
-for i in range(df.shape[0]):
-    row = df.loc[i]
-    species  = row['species']
-    n_worms  = row['n_worms']
-    treatment = row['treatment']
-    repeat = row['repeat']
-    if species != 'pre':
-        n_worms = int(n_worms)
-        manure, ph = treatment_to_manure_ph(treatment)
-        species = species_names.index(species) + 1
-        substrate = (treatment, species, n_worms)
-        stage = int(row['stage'])
-        pre = related_pre(treatment, pre_treatments.keys())
-        pre_index = pre_treatments[pre]
-        E = substrate[2]
-        t = stage * 45
+    out_recs = []
+    for i in range(df.shape[0]):
+        row = df.loc[i]
+        species  = row['species']
+        n_worms  = row['n_worms']
+        treatment = row['treatment']
+        repeat = row['repeat']
+        if species != 'pre':
+            n_worms = int(n_worms)
+            manure, ph = treatment_to_manure_ph(treatment)
+            species = species_names.index(species) + 1
+            substrate = (treatment, species, n_worms)
+            stage = int(row['stage'])
+            pre = related_pre(treatment, pre_treatments.keys())
+            pre_index = pre_treatments[pre]
+            E = substrate[2]
+            t = stage * 45
 
-        acidity0 = df.loc[pre_index]['acidity']
-        cond0  = df.loc[pre_index]['cond']
-        acidity = row['acidity']
-        cond = row['cond']
+            acidity0 = df.loc[pre_index]['acidity']
+            cond0  = df.loc[pre_index]['cond']
+            acidity = row['acidity']
+            cond = row['cond']
 
-        rec = []
-        for metal_name in metal_names:
-            m_t = row[metal_name]
-            m0 = df.loc[pre_index][metal_name]
-            avg = (m0 + m_t)/2
-            dif = m0 - m_t
-            gamma = dif/(avg * E * t)
-            rec += (m0, m_t, dif, avg, gamma)
-        out_recs.append(substrate + (stage, repeat, manure, ph)+ (acidity0, cond0, acidity, cond) + tuple(rec))
+            rec = []
+            for metal_name in metal_names:
+                m_t = row[metal_name]
+                m0 = df.loc[pre_index][metal_name]
+                avg = (m0 + m_t)/2
+                dif = m0 - m_t
+                gamma = dif/(avg * E * t)
+                rec += (m0, m_t, dif, avg, gamma)
+            out_recs.append(substrate + (stage, repeat, manure, ph)+ (acidity0, cond0, acidity, cond) + tuple(rec))
 
-col_names = ['treatment', 'species', 'n_worms', 'stage', 'repeat'] + ['manure', 'ph'] + ['acidity0', 'cond0', 'acidity', 'cond']
-col_names_per_metal = ['m0', 'm_t', 'dif', 'avg', 'gamma']
-for metal_name in metal_names:
-    for c in col_names_per_metal:
-        name = metal_name + ' ' + c
-        col_names.append(name)
+    col_names = ['treatment', 'species', 'n_worms', 'stage', 'repeat'] + ['manure', 'ph'] + ['acidity0', 'cond0', 'acidity', 'cond']
+    col_names_per_metal = ['m0', 'm_t', 'dif', 'avg', 'gamma']
+    for metal_name in metal_names:
+        for c in col_names_per_metal:
+            name = metal_name + ' ' + c
+            col_names.append(name)
 
-out_df = pd.DataFrame(out_recs, columns=col_names)
-out_df.to_excel('data/metals_results_details.xlsx', index=False, engine='openpyxl')
+    out_df = pd.DataFrame(out_recs, columns=col_names)
+    out_df.to_excel('data/metals_results_details.xlsx', index=False, engine='openpyxl')
 
-# This is an alternative way of averaging. Note that different record orders may be produced
-grouping_atts = ['treatment', 'species', 'n_worms', 'stage']
-t = out_df.groupby(grouping_atts).agg('mean').drop(columns='repeat').reset_index()
-t.to_excel('data/metals_results.xlsx', index=False, engine='openpyxl')
-
-
-
+    # This is an alternative way of averaging. Note that different record orders may be produced
+    grouping_atts = ['treatment', 'species', 'n_worms', 'stage']
+    t = out_df.groupby(grouping_atts).agg('mean').drop(columns='repeat').reset_index()
+    t.to_excel('data/metals_results.xlsx', index=False, engine='openpyxl')
