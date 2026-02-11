@@ -41,6 +41,8 @@ def get_features(metal_name, metal_names, input_log=True, output_log=True,
         incolnames += [f'{met}{log_infix}m0' for met in metal_names if met != metal_name]
     if include_other_finals:
         incolnames += [f'{met}{log_infix}m_t' for met in metal_names if met != metal_name]
+    if include_final_cond:
+        incolnames += ['acidity', 'cond']
 
     outcolname = f'{metal_name} m_t'  # fixme
     # NB: log must not be used for target even if target_log is True
