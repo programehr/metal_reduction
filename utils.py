@@ -163,6 +163,10 @@ def MRE(model, x, y):
     return np.mean(np.abs(model.predict(x) - y) / y)
 
 
+def MSE(model, x, y):
+    return np.mean((y - model.predict(x)) ** 2)
+
+
 def subsets(x):
     for i in range(1, len(x)+1):
         comb = combinations(x, i)

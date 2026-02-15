@@ -13,7 +13,7 @@ from sklearn.svm import SVR
 from sklearn.preprocessing import StandardScaler, FunctionTransformer
 from sklearn.tree import DecisionTreeRegressor
 
-from utils import rem_nans, rem_nans_df, MRE, log_transform, exp_transform
+from utils import rem_nans, rem_nans_df, MRE, log_transform, exp_transform, MSE
 import pandas as pd
 
 from regressors import get_models_gen
@@ -159,6 +159,8 @@ def run_model_df(df, model, in_col_names, out_col_name, repeat, species, target_
     test_score = full_model.score(X_test, y_test)
     train_mre = MRE(full_model, X_train, y_train)
     test_mre = MRE(full_model, X_test, y_test)
+    train_mse = MSE(full_model, X_train, y_train)
+    test_mse = MSE(full_model, X_test, y_test)
 
     ds = filter_rs_df(df, ex_repeat=repeat, species=species)
     ds = rem_nans_df(ds, in_col_names + [out_col_name])
@@ -167,10 +169,12 @@ def run_model_df(df, model, in_col_names, out_col_name, repeat, species, target_
         y = ds[out_col_name]
         rest_score = full_model.score(x, y)
         rest_mre = MRE(full_model, x, y)
+        rest_mse = MSE(full_model, x, y)
     else:
         # either `repeat` contains all values (or is None) or there are many nans.
-        rest_score, rest_mre = None, None
-    return train_score, test_score, rest_score, train_mre, test_mre, rest_mre
+        rest_score, rest_mre, rest_mse = None, None, None
+    return (train_score, test_score, rest_score, train_mre, test_mre, rest_mre,
+            train_mse, test_mse, rest_mse)
 
 
 def run_model_df_repeat(df, model, incolnames, outcolname, repeat, species, target_log=False,
@@ -222,6 +226,8 @@ def run_model_kf(main_df, model, in_col_names, out_col_name, repeat, species, ta
         test_score = full_model.score(test_x, test_y)
         train_mre = MRE(full_model, train_x, train_y)
         test_mre = MRE(full_model, test_x, test_y)
+        train_mse = MSE(full_model, train_x, train_y)
+        test_mse = MSE(full_model, test_x, test_y)
 
         if rest_ds.shape[0] > 0 and repeat is not None:
             x = rest_ds[in_col_names]
@@ -230,8 +236,9 @@ def run_model_kf(main_df, model, in_col_names, out_col_name, repeat, species, ta
             rest_mre = MRE(full_model, x, y)
         else:
             # either `repeat` contains all values (or is None) or there are many nans.
-            rest_score, rest_mre = np.nan, np.nan
-        metrics = [train_score, test_score, rest_score, train_mre, test_mre, rest_mre]
+            rest_score, rest_mre, rest_mse = np.nan, np.nan, np.nan
+        metrics = [train_score, test_score, rest_score, train_mre, test_mre, rest_mre,
+                   train_mse, test_mse, rest_mse]
 
         all_metrics.append(metrics)
     all_metrics = npa(all_metrics)
