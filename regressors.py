@@ -60,14 +60,15 @@ def concat_generators(*generators):
 
 def get_mlp(kwargs):
     return MLPRegressor(loss='squared_error',
-                 activation='relu', solver='adam',
+                 activation='tanh',  # todo note: activation was changed!
                  alpha=0.0001, batch_size='auto',
-                 learning_rate='constant', learning_rate_init=0.001, power_t=0.5,
-                 max_iter=1000, shuffle=True,
+                 learning_rate='adaptive', learning_rate_init=0.01, power_t=0.5,
+                 max_iter=2000, shuffle=True,
                  tol=0.0001, verbose=False,
                  momentum=0.9, nesterovs_momentum=True, early_stopping=False, validation_fraction=0.0,
                  beta_1=0.9, beta_2=0.999,
                  epsilon=1e-08, n_iter_no_change=10, max_fun=15000,
+                random_state=42,
                  **kwargs)
 
 
@@ -103,7 +104,7 @@ def get_tree(kwargs):
     # max_depth, min_samples_split, min_samples_leaf
     return DecisionTreeRegressor(criterion='squared_error',
                                  min_weight_fraction_leaf=0.0, max_features=None,
-                                 random_state=None, max_leaf_nodes=None,
+                                 random_state=42, max_leaf_nodes=None,
                                  min_impurity_decrease=0.0, ccp_alpha=0.0, monotonic_cst=None,
                                  **kwargs)
 
@@ -137,7 +138,8 @@ def get_models_gen():
     svr_sigs = get_models(get_svr_sig, svr_sig_hparams)
 
     mlp_hparams = {
-        'hidden_layer_sizes': [(20,), (100,), (200,)],
+        'hidden_layer_sizes': [(5,), (10,), (20,), (100,), (200,)],
+        'solver': ['adam', 'sgd']
     }
     mlps = get_models(get_mlp, mlp_hparams)
 
