@@ -18,6 +18,8 @@ import pandas as pd
 
 from regressors import get_models_gen
 
+RAND_STATES = (42, 20, 17, 60, 99)
+# RAND_STATES = [13183, 8346, 30958, 1588, 20969, 21717, 22827, 31253, 21210, 22571]
 
 def filter_rs(arr, repeat=None, species=None, ex_repeat=None, ex_species=None):
     assert repeat is None or ex_repeat is None
@@ -178,7 +180,7 @@ def run_model_df(df, model, in_col_names, out_col_name, repeat, species, target_
 
 
 def run_model_df_repeat(df, model, incolnames, outcolname, repeat, species, target_log=False,
-                        rand_states=(42, 20, 17, 60, 99)):
+                        rand_states=RAND_STATES):
     model_copy = clone(model)
     all_metrics = []
     for j, rand_state in enumerate(rand_states):
@@ -246,7 +248,7 @@ def run_model_kf(main_df, model, in_col_names, out_col_name, repeat, species, ta
 
 
 def run_model_kf_repeat(df, model, incolnames, outcolname, repeat, species, target_log=False,
-                        rand_states=(42, 20, 17, 60, 99)):
+                        rand_states=RAND_STATES):
     model_copy = clone(model)
     all_metrics = []
     for j, rand_state in enumerate(rand_states):
