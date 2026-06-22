@@ -1,7 +1,14 @@
+import os
+import pickle
+import re
+
+import matplotlib.pyplot as plt
 import numpy as np
 from numpy import array as npa
 import pandas as pd
 from time import sleep
+
+import winsound
 
 from modeling import filter_rs_df, run_model_kf, run_model_df, run_model_df_repeat
 from regressors import *
@@ -54,6 +61,63 @@ def get_features(metal_name, metal_names, input_log=True, output_log=True,
     return incolnames, outcolname
 
 
+def eval_models(df, models, path=None,
+                input_log=True, target_log=True,
+                include_birth=False, include_other_finals=False,
+                include_final_cond=False, include_other_inits=False,
+                ):
+    res = {}
+    if path is not None and os.path.exists(path):
+        with open(path, 'rb') as f:
+            res = pickle.load(f)
+
+    for species in [1, 2]:
+        for metal_name in metal_names:
+            incolnames, outcolname = get_features(metal_name, metal_names, input_log=input_log, output_log=target_log,
+                                                  include_birth=include_birth,
+                                                  include_other_finals=include_other_finals,
+                                                  include_final_cond=include_final_cond,
+                                                  include_other_inits=include_other_inits)
+
+            # res[metal_name] = {}
+            for i, (hyp, model, name) in enumerate(models):
+                key = (species, metal_name, name) + tuple(hyp.values())
+                if key in res:
+                    continue
+                all_metrics = run_model_df_repeat(df, model, incolnames, outcolname, repeat=None, species=species,
+                                                  target_log=target_log)
+                none_to_nan(all_metrics)
+                mean_metrics = all_metrics.mean(0)
+
+                t = mean_metrics[[7, 6, 1, 0]]
+                t[0] = np.sqrt(t[0])
+                t[1] = np.sqrt(t[1])
+                # res[metal_name][tuple(hyp.values())] = t
+                res[key] = t
+                if mean_metrics[1] > 0.7:
+                    tt = '\t'.join(["%.4f" % x for x in t])
+                    print(species, metal_name, i, tt, hyp, model)
+    if path is not None:
+        with open(path, 'wb+') as f:
+            pickle.dump(res, f)
+    return res
+
+
+def prune_subsets(subs):
+    subs_out = []
+    ix_out = []
+    for i, sub in enumerate(subs):
+        include = True
+        for j, sub2 in enumerate(subs):
+            if i != j and set(sub2).issubset(set(sub)):
+                include = False
+                break
+        if include:
+            subs_out.append(sub)
+            ix_out.append(i)
+    return subs_out, ix_out
+
+
 if __name__ == '__main__':
     df1 = pd.read_excel('data/augmented.xlsx')
     df1.rename(columns={'repete': 'repeat'}, inplace=True)
@@ -68,10 +132,10 @@ if __name__ == '__main__':
         df[f'{met} log m0'] = np.log(df[f'{met} m0'])
         df[f'{met} log m_t'] = np.log(df[f'{met} m_t'])
 
-    include_other_finals = True  # whether to include final values of other metals as input features
-    # include_other_finals = False
-    include_birth = True
-    # include_birth = False
+    # include_other_finals = True  # whether to include final values of other metals as input features
+    include_other_finals = False
+    # include_birth = True
+    include_birth = False
     include_other_inits = True
     # include_other_inits = False
     input_log = True
@@ -79,40 +143,22 @@ if __name__ == '__main__':
     target_log = True
     # target_log = False
     include_final_cond = False  # whether to include final acidity and cond as input features
+    # include_final_cond = True
 
-    species = 2
-    if input_log:
-        log_infix = ' log '
-    else:
-        log_infix = ' '
-    for metal_name in metal_names:
-        incolnames, outcolname = get_features(metal_name, metal_names, input_log=input_log, output_log=target_log,
-                                              include_birth=include_birth, include_other_finals=include_other_finals,
-                                              include_final_cond=include_final_cond, include_other_inits=include_other_inits)
+    hyp_models = list(get_models_gen())
 
-
-        for i, (hyp, model) in enumerate(get_models_gen()):
-            # all_metrics = run_model_kf(df, model, incolnames, outcolname, repeat=None, species=species)
-            # if all_metrics.mean(0)[1] > .7:
-            #     print(metal_name, i, all_metrics.mean(0))
-
-            all_metrics = run_model_df_repeat(df, model, incolnames, outcolname, repeat=None, species=species,
-                                              target_log=target_log)
-            none_to_nan(all_metrics)
-            mean_metrics = all_metrics.mean(0)
-            if mean_metrics[1] > 0.7:
-                print(metal_name, i, mean_metrics)
-
+    res = eval_models(df, hyp_models)
 
     # feature selection
-    model = MLPRegressor(activation='tanh', hidden_layer_sizes=(20,), learning_rate='adaptive', learning_rate_init=0.01,
-                         max_iter=2000,
-                        validation_fraction=0.0)
     for i, subset in enumerate(subsets(incolnames)):
         if i % 100 == 0:
             print(i)
             sleep(5)
         subset = list(subset)
+        model = MLPRegressor(activation='tanh', hidden_layer_sizes=(20,), learning_rate='adaptive',
+                             learning_rate_init=0.01,
+                             max_iter=2000,
+                             validation_fraction=0.0)
         all_metrics = run_model_df_repeat(df, model, subset, outcolname, repeat=None, species=species,
                                           target_log=target_log)
         none_to_nan(all_metrics)
@@ -120,6 +166,144 @@ if __name__ == '__main__':
         if mean_metrics[1] > 0.7:
             print(i, mean_metrics)
 
+    winsound.Beep(1000, 1000)  # fixme remove
+
+    # read results
+    d = {}
+    for dir in os.listdir('features/2'):
+        metal_name = dir.split('.')[0]
+        incolnames, outcolname = get_features(metal_name, metal_names, input_log=input_log, output_log=target_log,
+                                              include_birth=include_birth, include_other_finals=include_other_finals,
+                                              include_final_cond=include_final_cond,
+                                              include_other_inits=include_other_inits)
+        subs = subsets(incolnames)
+        subs = list(subs)
+        with open(f'features/2/{metal_name}.txt') as f:
+            lines = f.readlines()
+        selected_subs = []
+        scores = []
+        for line in lines:
+            # the following regexp does not read np.float, but we only use first three numbers
+            t = re.findall(r'-?\d+\.?\d*', line)[:3]  # subset number and test r2
+            ix = int(t[0])
+            ss = subs[ix]
+            score = float(t[2])
+            selected_subs.append(ss)
+            scores.append(score)
+
+        pruned_ix = prune_subsets(selected_subs)[1]
+        selected_subs = [selected_subs[i] for i in pruned_ix]
+        scores  = [scores[i] for i in pruned_ix]
+
+        d[metal_name] = dict(zip(selected_subs, scores))
+
+        with open(f'pruned/2/{metal_name}.txt', 'w+') as f:
+            for sub, score in d[metal_name].items():
+                f.write(f'{score} {sub}\n')
 
 
+    #########
+    for metal_name in metal_names:
+        incolnames, outcolname = get_features(metal_name, metal_names, input_log=input_log, output_log=target_log,
+                                              include_birth=include_birth, include_other_finals=include_other_finals,
+                                              include_final_cond=include_final_cond, include_other_inits=include_other_inits)
 
+        model = RandomForestRegressor(n_estimators=5)
+        # all_metrics = run_model_kf(df, model, incolnames, outcolname, repeat=None, species=species)
+        # if all_metrics.mean(0)[1] > .7:
+        #     print(metal_name, i, all_metrics.mean(0))
+
+        all_metrics = run_model_df_repeat(df, model, incolnames, outcolname, repeat=None, species=species,
+                                          target_log=target_log)
+        none_to_nan(all_metrics)
+        mean_metrics = all_metrics.mean(0)
+        if mean_metrics[1] > 0.7:
+            t = mean_metrics[[7, 6, 1, 0]]
+            t[0] = np.sqrt(t[0])
+            t[1] = np.sqrt(t[1])
+            t = '\t'.join(["%.4f" % x for x in t])
+            print(metal_name, t)
+
+
+    ######### Do more experiments and plot
+    def get_plot(res, species, metal, name, ix1, v1, ix2):
+        # select hyper[ix2], result where hyper[ix1]==v1
+        x = []
+        y = []
+        for k, v in res.items():
+            sp, met, clname = k[:3]
+            key = k[3:]
+            if (species, metal, name) == (sp, met, clname) and key[ix1] == v1:
+                x.append(key[ix2])
+                y.append(v)
+        x = np.array(x)
+        y = np.array(y)
+        return x, y
+
+    svr_hparams = {
+        'C': [10 ** x for x in range(-3, 4)],
+        'epsilon': [10 ** x for x in range(-3, 4)],
+    }
+    models0 = list(get_models(get_svr_poly, svr_hparams, 'svr_poly'))
+    models1 = list(get_models(get_svr_rbf, svr_hparams, 'svr_rbf'))
+
+    mlp_hparams = {
+        'hidden_layer_sizes': [(5,), (10,), (25,), (50,), (75,), (100,)],
+        'solver': ['adam', 'sgd']
+    }
+    models2 = list(get_models(get_mlp, mlp_hparams, 'mlp'))
+
+    tree_hparams = {
+                    'max_depth': [None],
+                     'min_samples_split': [2, 4],
+                     'min_samples_leaf':[1],
+                        'max_leaf_nodes' : [4, 6, 8, 10, 12, 14, 16, 18]
+                    }
+    models3 = list(get_models(get_tree, tree_hparams, 'tree'))
+
+    models = models0 + models1 + models2 + models3
+
+    res = eval_models(df, models, 'res.bin')
+
+    # SVR
+    metal_name = 'Zn'
+    name = 'svr_poly'
+    # name = 'svr_rbf'
+
+    plt.xscale('log')
+    plt.xlabel(r"$\epsilon$ (log scale)", fontsize=12)
+    plt.ylabel("$R^2$", rotation=0, loc='top', labelpad=-20)
+
+    x, y = get_plot(res, 2, metal_name, name, 0, 1e-3, 1)
+    plt.plot(x, y[:, 2], '-o', label=r"$C = 10^{-3}$")
+    x, y = get_plot(res, 2, metal_name, name, 0, 1, 1)
+    plt.plot(x, y[:, 2], '-o', label="C = 1")
+    x, y = get_plot(res, 2, metal_name, name, 0, 1000, 1)
+    plt.plot(x, y[:, 2], '-o', label=r"$C = 10^{3}$")
+    plt.legend()
+
+    # MLP
+    # plt.xscale('log')
+    plt.xlabel(r"hidden size")
+    plt.ylabel("$R^2$", rotation=0, loc='top', labelpad=-20)
+    for metal_name in ['Zn', 'Pb', 'Cd', 'Cr']:
+        x, y = get_plot(res, 2, metal_name, 'mlp', 1, 'adam', 0)
+        plt.xticks(x[:, 0])
+        plt.plot(x, y[:, 2], '-o', label=metal_name)
+    plt.legend()
+
+    # plt.legend()
+    # tree: good results with max_depth of 10 and None
+
+    plt.figure()
+    plt.xlabel(r"max leaves", fontsize=12)
+    plt.ylabel("$R^2$", rotation=0, loc='top', labelpad=-20)
+    for metal_name in ['Zn', 'Pb', 'Cd', 'Cr']:
+
+        x, y = get_plot(res, 2, metal_name, 'tree', 1, 4, 3)
+        x1 = [20 if t is None else t for t in x]
+        x2 = [r'$\infty$' if t is None else str(t) for t in x]
+        plt.xticks(x1, x2)
+        plt.plot(x1, y[:, 2], '-o', label=metal_name)
+        # plt.plot(x1, y[:, 3], '-o')
+    plt.legend()
