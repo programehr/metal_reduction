@@ -100,6 +100,22 @@ def arrays_equal(arr1, arr2, nans_equal=True):
         return np.array_equal(arr1, arr2)
 
 
+def compare_sorted_df(df0, t0, sort_cols):
+    df = df0.copy()
+    t = t0.copy()
+    t.sort_values(by=sort_cols, inplace=True)
+    df.sort_values(by=sort_cols, inplace=True)
+    t.reset_index(inplace=True)
+    df.reset_index(inplace=True)
+    # todo what if an 'index' column already exists
+    t.drop(columns='index', inplace=True)
+    df.drop(columns='index', inplace=True)
+    num_cols = [col for col in df.columns if isnumeric(df[col])]
+    a1 = t[num_cols].to_numpy()
+    a2 = df[num_cols].to_numpy()
+    return abs(a1-a2).sum()
+
+
 def save_to_excel(sav_path, excel_path):
     """
     Reads a .sav file and writes its contents to an Excel file.
@@ -130,7 +146,7 @@ def compare_excel_files(file1_path, file2_path):
             return False
     return True
 
-
+# todo consider inf in addition to nans
 def rem_nans_by_col(arr, col_ix):
     n, m = arr.shape
     ix = np.isnan(arr[:, col_ix])
@@ -160,6 +176,7 @@ def rem_nans_df(arr, col_names=None):
 
 def MRE(model, x, y):
     # mean relative error
+    # todo add epsilon
     return np.mean(np.abs(model.predict(x) - y) / y)
 
 
@@ -178,4 +195,72 @@ def log_transform(y):
 
 def exp_transform(z):
     return np.exp(z)
+
+
+def get_timeseries(df, metal_names=None):
+    """
+    Converts a set of records to a set of timeseries
+
+    We have several experiments, and each has two stages. Each (experiment, stage) pair
+    constitutes one record in the input dataframe.
+    This function merges both stages of each experiment into one record.
+    Each output record has three set of values: initial, stage 1, and stage 2
+    E.g. initial concentration of Pb, etc.
+    The initial value is equal between two stages in the input df.
+    The stage 1 and stage 2 values are taken from the corresponding stage.
+
+    Parameters
+    ----------
+    df : dataframe
+    metal_names : iterable
+        list of metal names
+
+    Returns
+    -------
+    dataframe
+    """
+    if metal_names is None:
+        t = [col for col in df.columns if col.endswith('m0')
+                                            and not col.endswith('log m0')]
+        metal_names = [col[:-3] for col in t]
+    groups = df.groupby(['species', 'n_worms', 'substrate', 'repeat'])
+    new_df = pd.DataFrame()
+    for group, frame in groups:
+        rec1 = frame[frame['stage']==1]
+        rec2 = frame[frame['stage'] == 2]
+        if rec1.shape[0] != 1 or rec2.shape[0] != 1:
+            continue
+        rec1.reset_index(drop=True, inplace=True)
+        rec2.reset_index(drop=True, inplace=True)
+        new_rec = rec1.copy()
+        for metal in metal_names:
+            # should be equal to rec2[...]
+            new_rec.at[0, f'{metal} m0'] = rec1.at[0, f'{metal} m0']
+            if f'{metal} log m0' in rec1.columns:
+                new_rec.at[0, f'{metal} log m0'] = rec1.at[0, f'{metal} log m0']
+
+            # read stage 1
+            new_rec.at[0, f'{metal} m1'] = rec1.at[0, f'{metal} m_t']
+            if f'{metal} log m_t' in rec1.columns:
+                new_rec.at[0, f'{metal} log m1'] = rec1.at[0, f'{metal} log m_t']
+
+            # read stage 2
+            new_rec.at[0, f'{metal} m2'] = rec2.at[0, f'{metal} m_t']
+            if f'{metal} log m_t' in rec2.columns:
+                new_rec.at[0, f'{metal} log m2'] = rec2.at[0, f'{metal} log m_t']
+
+        # should be equal to rec2[...]
+        new_rec.at[0, f'acidity0'] = rec1.at[0, f'acidity0']
+        new_rec.at[0, f'cond0'] = rec1.at[0, f'cond0']
+        # read stage 1
+        new_rec.at[0, f'acidity1'] = rec1.at[0, f'acidity']
+        new_rec.at[0, f'cond1'] = rec1.at[0, f'cond']
+        # read stage 2
+        new_rec.at[0, f'acidity2'] = rec2.at[0, f'acidity']
+        new_rec.at[0, f'cond2'] = rec2.at[0, f'cond']
+
+        new_df = pd.concat([new_df, new_rec], ignore_index=True)
+
+    del new_df['stage']
+    return new_df
 
