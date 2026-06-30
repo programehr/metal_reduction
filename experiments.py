@@ -119,18 +119,7 @@ def prune_subsets(subs):
 
 
 if __name__ == '__main__':
-    df1 = pd.read_excel('data/augmented.xlsx')
-    df1.rename(columns={'repete': 'repeat'}, inplace=True)
-    df1 = df1[df1['week']==7]
-    df2 = pd.read_excel('data/metals_results_details.xlsx')
-    join_cols = ['species', 'ph', 'manure', 'repeat', 'n_worms']
-    df = df1.set_index(join_cols).join(df2.set_index(join_cols), how='inner')
-    df.reset_index(inplace=True)  # todo check later
-
-    # add log features
-    for met in metal_names:
-        df[f'{met} log m0'] = np.log(df[f'{met} m0'])
-        df[f'{met} log m_t'] = np.log(df[f'{met} m_t'])
+    df = pd.read_excel('data/joined.xlsx')
 
     # include_other_finals = True  # whether to include final values of other metals as input features
     include_other_finals = False

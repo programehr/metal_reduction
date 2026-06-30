@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 from ordered_set import OrderedSet
 
@@ -104,3 +105,17 @@ if __name__ == '__main__':
     grouping_atts = ['treatment', 'species', 'n_worms', 'stage']
     t = out_df.groupby(grouping_atts).agg('mean').drop(columns='repeat').reset_index()
     t.to_excel('data/metals_results.xlsx', index=False, engine='openpyxl')
+
+    df1 = pd.read_excel('data/augmented.xlsx')
+    df1.rename(columns={'repete': 'repeat'}, inplace=True)
+    df1 = df1[df1['week']==7]
+    df2 = pd.read_excel('data/metals_results_details.xlsx')
+    join_cols = ['species', 'ph', 'manure', 'repeat', 'n_worms']
+    df = df1.set_index(join_cols).join(df2.set_index(join_cols), how='inner')
+    df.reset_index(inplace=True)  # todo check later
+
+    # add log features
+    for met in metal_names:
+        df[f'{met} log m0'] = np.log(df[f'{met} m0'])
+        df[f'{met} log m_t'] = np.log(df[f'{met} m_t'])
+    df.to_excel('data/joined.xlsx', index=False, engine='openpyxl')
