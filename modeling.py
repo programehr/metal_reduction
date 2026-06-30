@@ -180,7 +180,9 @@ def run_model_df(df, model, in_col_names, out_col_name, repeat, species, target_
 
 
 def run_model_df_repeat(df, model, incolnames, outcolname, repeat, species, target_log=False,
-                        rand_states=RAND_STATES):
+                        rand_states=None):
+    if rand_states is None:
+        rand_states = RAND_STATES
     model_copy = clone(model)
     all_metrics = []
     for j, rand_state in enumerate(rand_states):
@@ -248,7 +250,9 @@ def run_model_kf(main_df, model, in_col_names, out_col_name, repeat, species, ta
 
 
 def run_model_kf_repeat(df, model, incolnames, outcolname, repeat, species, target_log=False,
-                        rand_states=RAND_STATES):
+                        rand_states=None):
+    if rand_states is None:
+        rand_states = RAND_STATES
     model_copy = clone(model)
     all_metrics = []
     for j, rand_state in enumerate(rand_states):
