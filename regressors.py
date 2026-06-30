@@ -109,15 +109,15 @@ def get_tree(kwargs):
                                  **kwargs)
 
 
-def get_models(getter, hparams):
+def get_models(getter, hparams, name=None):
     for vals in product(*hparams.values()):
         kwargs = {k: v for k, v in zip(hparams.keys(), vals)}
         model = getter(kwargs)
-        yield kwargs, model
+        yield kwargs, model, name
 
 
-def get_lrs(kwargs):
-    yield kwargs, LinearRegression()
+def get_lrs(kwargs, name=None):
+    yield kwargs, LinearRegression(), name
 
 
 def get_models_gen():
@@ -125,9 +125,9 @@ def get_models_gen():
                     'C' : [.1, 1, 10],
                     'epsilon' : [.1, 1],
                     }
-    svr_lins = get_models(get_svr_lin, svr_hparams)
-    svr_rbfs = get_models(get_svr_rbf, svr_hparams)
-    svr_polies = get_models(get_svr_poly, svr_hparams)
+    svr_lins = get_models(get_svr_lin, svr_hparams, 'svr_lin')
+    svr_rbfs = get_models(get_svr_rbf, svr_hparams, 'svr_rbf')
+    svr_polies = get_models(get_svr_poly, svr_hparams, 'svr_poly')
 
     svr_sig_hparams = {
                         'C' : [.1, 1, 10],
@@ -135,13 +135,13 @@ def get_models_gen():
                         'coef0': [0]
                         }
 
-    svr_sigs = get_models(get_svr_sig, svr_sig_hparams)
+    svr_sigs = get_models(get_svr_sig, svr_sig_hparams, 'svr_sig')
 
     mlp_hparams = {
         'hidden_layer_sizes': [(5,), (10,), (20,), (100,), (200,)],
         'solver': ['adam', 'sgd']
     }
-    mlps = get_models(get_mlp, mlp_hparams)
+    mlps = get_models(get_mlp, mlp_hparams, 'mlp')
 
     tree_hparams = {
                     'max_depth': [2, 3, 4, 5, 10, None],
@@ -149,10 +149,11 @@ def get_models_gen():
                      'min_samples_leaf':[1],
                     'max_leaf_nodes' : [None],
                     }
-    trees = get_models(get_tree, tree_hparams)
+    trees = get_models(get_tree, tree_hparams, 'tree')
 
     lr_hparams = {}
-    lrs = get_lrs(lr_hparams)
+    lrs = get_lrs(lr_hparams, 'lr')
+    # lrs = get_models(get_lrs, lr_hparams, 'lr')
 
     models_gen = concat_generators(svr_lins,
                                svr_rbfs,
