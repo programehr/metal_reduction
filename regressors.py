@@ -104,7 +104,7 @@ def get_tree(kwargs):
     # max_depth, min_samples_split, min_samples_leaf
     return DecisionTreeRegressor(criterion='squared_error',
                                  min_weight_fraction_leaf=0.0, max_features=None,
-                                 random_state=42, max_leaf_nodes=None,
+                                 random_state=42,
                                  min_impurity_decrease=0.0, ccp_alpha=0.0, monotonic_cst=None,
                                  **kwargs)
 
@@ -147,6 +147,7 @@ def get_models_gen():
                     'max_depth': [2, 3, 4, 5, 10, None],
                      'min_samples_split': [2, 4],
                      'min_samples_leaf':[1],
+                    'max_leaf_nodes' : [None],
                     }
     trees = get_models(get_tree, tree_hparams)
 
