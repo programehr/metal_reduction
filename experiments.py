@@ -15,7 +15,6 @@ from regressors import *
 from utils import MRE, subsets
 
 from metals import metal_names
-rand_states = [42, 20, 17, 60, 99]
 
 
 def none_to_nan(arr):
@@ -66,6 +65,12 @@ def eval_models(df, models, path=None,
                 include_birth=False, include_other_finals=False,
                 include_final_cond=False, include_other_inits=False,
                 ):
+    # some caveats:
+    # arguments such as input_log may change the results but are not stored in file
+    # sometimes the set of model hyperparams may effectively be equal between two experiments
+    # while the dictionary keys are different.
+    # this is because of the default values of run_model args
+
     res = {}
     if path is not None and os.path.exists(path):
         with open(path, 'rb') as f:
@@ -151,6 +156,51 @@ if __name__ == '__main__':
     hyp_models = list(get_models_gen())
 
     res = eval_models(df, hyp_models)
+    # plot results
+    # SVR
+    metal_name = 'Zn'
+    # name = 'svr_poly'
+    name = 'svr_rbf'
+
+    plt.xscale('log')
+    plt.xlabel(r"$\epsilon$ (log scale)", fontsize=12)
+    plt.ylabel("$R^2$", rotation=0, loc='top', labelpad=-20)
+
+    x, y = get_plot(res, 2, metal_name, name, 'C', 1e-3, 'epsilon')
+    plt.plot(x, y[:, 2], '-o', label=r"$C = 10^{-3}$")
+    x, y = get_plot(res, 2, metal_name, name, 'C', 1, 'epsilon')
+    plt.plot(x, y[:, 2], '-o', label="C = 1")
+    x, y = get_plot(res, 2, metal_name, name, 'C', 1000, 'epsilon')
+    plt.plot(x, y[:, 2], '-o', label=r"$C = 10^{3}$")
+    plt.legend()
+
+    # MLP
+    # plt.xscale('log')
+    plt.xlabel(r"hidden size")
+    plt.ylabel("$R^2$", rotation=0, loc='top', labelpad=-20)
+    for metal_name in ['Zn', 'Pb', 'Cd', 'Cr']:
+        x, y = get_plot(res, 2, metal_name, 'mlp',
+                        'solver', 'adam', 'hidden_layer_sizes')
+        plt.xticks(x[:, 0])
+        plt.plot(x, y[:, 2], '-o', label=metal_name)
+    plt.legend()
+
+    # plt.legend()
+    # tree: good results with max_depth of 10 and None
+
+    plt.figure()
+    plt.xlabel(r"max leaves", fontsize=12)
+    plt.ylabel("$R^2$", rotation=0, loc='top', labelpad=-20)
+    for metal_name in ['Zn', 'Pb', 'Cd', 'Cr']:
+
+        x, y = get_plot(res, 2, metal_name, 'tree',
+                        'min_samples_split', 4, 'max_leaf_nodes')
+        x1 = [20 if t is None else t for t in x]
+        x2 = [r'$\infty$' if t is None else str(t) for t in x]
+        plt.xticks(x1, x2)
+        plt.plot(x1, y[:, 2], '-o', label=metal_name)
+        # plt.plot(x1, y[:, 3], '-o')
+    plt.legend()
 
     # feature selection
     for i, subset in enumerate(subsets(incolnames)):
@@ -226,76 +276,3 @@ if __name__ == '__main__':
             t[1] = np.sqrt(t[1])
             t = '\t'.join(["%.4f" % x for x in t])
             print(metal_name, t)
-
-
-    ######### Do more experiments and plot
-
-    svr_hparams = {
-        'C': [10 ** x for x in range(-3, 4)],
-        'epsilon': [10 ** x for x in range(-3, 4)],
-    }
-    models0 = list(get_models(get_svr_poly, svr_hparams, 'svr_poly'))
-    models1 = list(get_models(get_svr_rbf, svr_hparams, 'svr_rbf'))
-
-    mlp_hparams = {
-        'hidden_layer_sizes': [(5,), (10,), (25,), (50,), (75,), (100,)],
-        'solver': ['adam', 'sgd']
-    }
-    models2 = list(get_models(get_mlp, mlp_hparams, 'mlp'))
-
-    tree_hparams = {
-                    'max_depth': [None],
-                     'min_samples_split': [2, 4],
-                     'min_samples_leaf':[1],
-                        'max_leaf_nodes' : [4, 6, 8, 10, 12, 14, 16, 18]
-                    }
-    models3 = list(get_models(get_tree, tree_hparams, 'tree'))
-
-    models = models0 + models1 + models2 + models3
-
-    res = eval_models(df, models, 'res.bin')
-
-    # SVR
-    metal_name = 'Zn'
-    name = 'svr_poly'
-    # name = 'svr_rbf'
-
-    plt.xscale('log')
-    plt.xlabel(r"$\epsilon$ (log scale)", fontsize=12)
-    plt.ylabel("$R^2$", rotation=0, loc='top', labelpad=-20)
-
-    x, y = get_plot(res, 2, metal_name, name, 'C', 1e-3, 'epsilon')
-    plt.plot(x, y[:, 2], '-o', label=r"$C = 10^{-3}$")
-    x, y = get_plot(res, 2, metal_name, name, 'C', 1, 'epsilon')
-    plt.plot(x, y[:, 2], '-o', label="C = 1")
-    x, y = get_plot(res, 2, metal_name, name, 'C', 1000, 'epsilon')
-    plt.plot(x, y[:, 2], '-o', label=r"$C = 10^{3}$")
-    plt.legend()
-
-    # MLP
-    # plt.xscale('log')
-    plt.xlabel(r"hidden size")
-    plt.ylabel("$R^2$", rotation=0, loc='top', labelpad=-20)
-    for metal_name in ['Zn', 'Pb', 'Cd', 'Cr']:
-        x, y = get_plot(res, 2, metal_name, 'mlp',
-                        'solver', 'adam', 'hidden_layer_sizes')
-        plt.xticks(x[:, 0])
-        plt.plot(x, y[:, 2], '-o', label=metal_name)
-    plt.legend()
-
-    # plt.legend()
-    # tree: good results with max_depth of 10 and None
-
-    plt.figure()
-    plt.xlabel(r"max leaves", fontsize=12)
-    plt.ylabel("$R^2$", rotation=0, loc='top', labelpad=-20)
-    for metal_name in ['Zn', 'Pb', 'Cd', 'Cr']:
-
-        x, y = get_plot(res, 2, metal_name, 'tree',
-                        'min_samples_split', 4, 'max_leaf_nodes')
-        x1 = [20 if t is None else t for t in x]
-        x2 = [r'$\infty$' if t is None else str(t) for t in x]
-        plt.xticks(x1, x2)
-        plt.plot(x1, y[:, 2], '-o', label=metal_name)
-        # plt.plot(x1, y[:, 3], '-o')
-    plt.legend()
