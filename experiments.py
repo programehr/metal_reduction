@@ -81,7 +81,7 @@ def eval_models(df, models, path=None,
 
             # res[metal_name] = {}
             for i, (hyp, model, name) in enumerate(models):
-                key = (species, metal_name, name) + tuple(hyp.values())
+                key = (species, metal_name, name) + tuple(hyp.items())
                 if key in res:
                     continue
                 all_metrics = run_model_df_repeat(df, model, incolnames, outcolname, repeat=None, species=species,
@@ -101,6 +101,20 @@ def eval_models(df, models, path=None,
         with open(path, 'wb+') as f:
             pickle.dump(res, f)
     return res
+
+def get_plot(res, species, metal, name, f1, v1, f2):
+    # select hyper[f2], result where hyper[f1]==v1
+    x = []
+    y = []
+    for k, v in res.items():
+        sp, met, clname = k[:3]
+        key = dict(k[3:])
+        if (species, metal, name) == (sp, met, clname) and key[f1] == v1:
+            x.append(key[f2])
+            y.append(v)
+    x = np.array(x)
+    y = np.array(y)
+    return x, y
 
 
 def prune_subsets(subs):
@@ -215,19 +229,6 @@ if __name__ == '__main__':
 
 
     ######### Do more experiments and plot
-    def get_plot(res, species, metal, name, ix1, v1, ix2):
-        # select hyper[ix2], result where hyper[ix1]==v1
-        x = []
-        y = []
-        for k, v in res.items():
-            sp, met, clname = k[:3]
-            key = k[3:]
-            if (species, metal, name) == (sp, met, clname) and key[ix1] == v1:
-                x.append(key[ix2])
-                y.append(v)
-        x = np.array(x)
-        y = np.array(y)
-        return x, y
 
     svr_hparams = {
         'C': [10 ** x for x in range(-3, 4)],
@@ -263,11 +264,11 @@ if __name__ == '__main__':
     plt.xlabel(r"$\epsilon$ (log scale)", fontsize=12)
     plt.ylabel("$R^2$", rotation=0, loc='top', labelpad=-20)
 
-    x, y = get_plot(res, 2, metal_name, name, 0, 1e-3, 1)
+    x, y = get_plot(res, 2, metal_name, name, 'C', 1e-3, 'epsilon')
     plt.plot(x, y[:, 2], '-o', label=r"$C = 10^{-3}$")
-    x, y = get_plot(res, 2, metal_name, name, 0, 1, 1)
+    x, y = get_plot(res, 2, metal_name, name, 'C', 1, 'epsilon')
     plt.plot(x, y[:, 2], '-o', label="C = 1")
-    x, y = get_plot(res, 2, metal_name, name, 0, 1000, 1)
+    x, y = get_plot(res, 2, metal_name, name, 'C', 1000, 'epsilon')
     plt.plot(x, y[:, 2], '-o', label=r"$C = 10^{3}$")
     plt.legend()
 
@@ -276,7 +277,8 @@ if __name__ == '__main__':
     plt.xlabel(r"hidden size")
     plt.ylabel("$R^2$", rotation=0, loc='top', labelpad=-20)
     for metal_name in ['Zn', 'Pb', 'Cd', 'Cr']:
-        x, y = get_plot(res, 2, metal_name, 'mlp', 1, 'adam', 0)
+        x, y = get_plot(res, 2, metal_name, 'mlp',
+                        'solver', 'adam', 'hidden_layer_sizes')
         plt.xticks(x[:, 0])
         plt.plot(x, y[:, 2], '-o', label=metal_name)
     plt.legend()
@@ -289,7 +291,8 @@ if __name__ == '__main__':
     plt.ylabel("$R^2$", rotation=0, loc='top', labelpad=-20)
     for metal_name in ['Zn', 'Pb', 'Cd', 'Cr']:
 
-        x, y = get_plot(res, 2, metal_name, 'tree', 1, 4, 3)
+        x, y = get_plot(res, 2, metal_name, 'tree',
+                        'min_samples_split', 4, 'max_leaf_nodes')
         x1 = [20 if t is None else t for t in x]
         x2 = [r'$\infty$' if t is None else str(t) for t in x]
         plt.xticks(x1, x2)
