@@ -122,8 +122,8 @@ def get_lrs(kwargs, name=None):
 
 def get_models_gen():
     svr_hparams = {
-                    'C' : [.1, 1, 10],
-                    'epsilon' : [.1, 1],
+        'C': [10 ** x for x in range(-3, 4)],
+        'epsilon': [10 ** x for x in range(-3, 4)],
                     }
     svr_lins = get_models(get_svr_lin, svr_hparams, 'svr_lin')
     svr_rbfs = get_models(get_svr_rbf, svr_hparams, 'svr_rbf')
@@ -138,16 +138,16 @@ def get_models_gen():
     svr_sigs = get_models(get_svr_sig, svr_sig_hparams, 'svr_sig')
 
     mlp_hparams = {
-        'hidden_layer_sizes': [(5,), (10,), (20,), (100,), (200,)],
+        'hidden_layer_sizes': [(5,), (10,), (25,), (50,), (75,), (100,)],
         'solver': ['adam', 'sgd']
     }
     mlps = get_models(get_mlp, mlp_hparams, 'mlp')
 
     tree_hparams = {
-                    'max_depth': [2, 3, 4, 5, 10, None],
+                    'max_depth': [None],
                      'min_samples_split': [2, 4],
                      'min_samples_leaf':[1],
-                    'max_leaf_nodes' : [None],
+                        'max_leaf_nodes' : [4, 6, 8, 10, 12, 14, 16, 18]
                     }
     trees = get_models(get_tree, tree_hparams, 'tree')
 
