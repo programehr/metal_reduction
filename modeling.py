@@ -18,8 +18,8 @@ import pandas as pd
 
 from regressors import get_models_gen
 
-RAND_STATES = (42, 20, 17, 60, 99)
-# RAND_STATES = [13183, 8346, 30958, 1588, 20969, 21717, 22827, 31253, 21210, 22571]
+# RAND_STATES = (42, 20, 17, 60, 99)
+RAND_STATES = [13183, 8346, 30958, 1588, 20969, 21717, 22827, 31253, 21210, 22571]
 
 def filter_rs(arr, repeat=None, species=None, ex_repeat=None, ex_species=None):
     assert repeat is None or ex_repeat is None
@@ -278,8 +278,6 @@ if __name__ == '__main__':
     sps = [1, 2]
 
     for i, (m, feats, sp) in enumerate(product(get_models_gen(), features, sps)):
-        if i != 104:
-            continue
         hparams, mdl = m
         in_names, out_name = feats
         rpt = 1
