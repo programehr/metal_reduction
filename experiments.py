@@ -144,8 +144,8 @@ if __name__ == '__main__':
     include_other_finals = False
     # include_birth = True
     include_birth = False
-    include_other_inits = True
-    # include_other_inits = False
+    # include_other_inits = True
+    include_other_inits = False
     input_log = True
     # input_log = False
     target_log = True
