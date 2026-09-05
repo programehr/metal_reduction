@@ -23,6 +23,42 @@ def none_to_nan(arr):
             if arr[i, j] is None:
                 arr[i, j] = np.nan
 
+
+def get_features_inverse(metal_name, metal_names, outcolname='n_worms', use_log=True,
+                 include_birth=False, include_other_finals=False, include_final_cond=False,
+                 include_other_inits=True):
+    # get features for the "inverse" problem (use n_worms or other attributes as target)
+    if use_log:
+        log_infix = ' log '
+    else:
+        log_infix = ' '
+    # incolnames = []
+    incolnames = ['n_worms',
+                  'stage',
+                  'manure',
+                  'ph',
+                  'acidity0',
+                  'cond0',
+                  # 'acidity',
+                  # 'cond',
+                  ]
+    if include_birth:
+        incolnames += ['vhatch_cum', 'cocoon_cum', 'vcocoon_cum', 'hatch_cum']
+    # NB: in this problem, both log must be used for both init and final values
+    incolnames += [f'{metal_name}{log_infix}m0'] + [f'{metal_name}{log_infix}m_t']
+    if include_other_inits:
+        incolnames += [f'{met}{log_infix}m0' for met in metal_names if met != metal_name]
+    if include_other_finals:
+        incolnames += [f'{met}{log_infix}m_t' for met in metal_names if met != metal_name]
+    if include_final_cond:
+        incolnames += ['acidity', 'cond']
+
+    if outcolname in incolnames:
+        incolnames.remove(outcolname)
+
+    return incolnames, outcolname
+
+
 def get_features(metal_name, metal_names, input_log=True, output_log=True,
                  include_birth=False, include_other_finals=False, include_final_cond=False,
                  include_other_inits=True):
@@ -155,10 +191,26 @@ if __name__ == '__main__':
 
     hyp_models = list(get_models_gen())
 
-    res = eval_models(df, hyp_models)
+    res = eval_models(df, hyp_models,
+                      input_log=input_log, target_log=target_log, include_birth=include_birth,
+                      include_other_finals=include_other_finals, include_final_cond=include_final_cond,
+                      include_other_inits=include_other_inits)
+    for k, v in res.items():
+        if v[2] > .7:
+            print(k[0], end=', ')
+            print(k[1], end=', ')
+            print(k[2], end=', ')
+            print(str(k[3:]).replace(',', ';'), end=', ')
+            print(v[0], end=', ')
+            print(v[1], end=', ')
+            print(v[2], end=', ')
+            print(v[3])
+
     # plot results
+    save_path = 'figures'
     # SVR
-    metal_name = 'Zn'
+    plt.figure()
+    metal_name = 'Pb'
     # name = 'svr_poly'
     name = 'svr_rbf'
 
@@ -173,6 +225,38 @@ if __name__ == '__main__':
     x, y = get_plot(res, 2, metal_name, name, 'C', 1000, 'epsilon')
     plt.plot(x, y[:, 2], '-o', label=r"$C = 10^{3}$")
     plt.legend()
+    plt.gcf().set_size_inches([5.02, 3.64])
+    plt.savefig(os.path.join(save_path, f'{metal_name}-{name}-sp2-new.png'),
+                bbox_inches='tight', pad_inches=0.25)
+    # SVR, 4 plots together
+    fig, axes = plt.subplots(2, 2)
+    for i, metal_name in enumerate(['Zn', 'Pb', 'Cr', 'Cd']):
+        row = i // 2
+        col = i % 2
+        ax = axes[row, col]
+
+        # Use the specific axes object
+        plt.sca(ax)  # Set current axes
+        # name = 'svr_poly'
+        name = 'svr_rbf'
+
+        ax.set_xscale('log')
+        ax.set_xlabel(r"$\epsilon$ (log scale)", fontsize=12)
+        ax.set_ylabel("$R^2$", rotation=0, loc='top', labelpad=-20)
+
+        x, y = get_plot(res, 2, metal_name, name, 'C', 1e-3, 'epsilon')
+        ax.plot(x, y[:, 2], '-o', label=r"$C = 10^{-3}$")
+        x, y = get_plot(res, 2, metal_name, name, 'C', 1, 'epsilon')
+        ax.plot(x, y[:, 2], '-o', label="C = 1")
+        x, y = get_plot(res, 2, metal_name, name, 'C', 1000, 'epsilon')
+        ax.plot(x, y[:, 2], '-o', label=r"$C = 10^{3}$")
+        ax.legend()
+
+        # Add metal name as label at the bottom of each subplot
+        ax.text(0.5, -0.19, metal_name, transform=ax.transAxes,
+                ha='center', va='top', fontsize=14, fontweight='bold')
+    plt.subplots_adjust(hspace=0.3)  # hspace controls vertical space between rows
+    plt.savefig(os.path.join(save_path, 'All-svr_rbf_sp2-new.pdf'), bbox_inches='tight', pad_inches=0.25)
 
     # MLP
     # plt.xscale('log')
@@ -184,6 +268,9 @@ if __name__ == '__main__':
         plt.xticks(x[:, 0])
         plt.plot(x, y[:, 2], '-o', label=metal_name)
     plt.legend()
+    plt.gcf().set_size_inches([5.48, 3.95])
+    plt.savefig(os.path.join(save_path, f'MLP-sp2-new.eps'),
+                bbox_inches='tight', pad_inches=0.25)
 
     # plt.legend()
     # tree: good results with max_depth of 10 and None
@@ -201,6 +288,9 @@ if __name__ == '__main__':
         plt.plot(x1, y[:, 2], '-o', label=metal_name)
         # plt.plot(x1, y[:, 3], '-o')
     plt.legend()
+    plt.gcf().set_size_inches([5.48, 3.95])
+    plt.savefig(os.path.join(save_path, f'tree-sp2-new.eps'),
+                bbox_inches='tight', pad_inches=0.25)
 
     # feature selection
     for i, subset in enumerate(subsets(incolnames)):
