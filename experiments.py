@@ -4,24 +4,16 @@ import re
 
 import matplotlib.pyplot as plt
 import numpy as np
-from numpy import array as npa
 import pandas as pd
 from time import sleep
 
 import winsound
 
-from modeling import filter_rs_df, run_model_kf, run_model_df, run_model_df_repeat
+from modeling import run_model_df_repeat
 from regressors import *
-from utils import MRE, subsets
+from utils import subsets, none_to_nan
 
 from metals import metal_names
-
-
-def none_to_nan(arr):
-    for i in range(arr.shape[0]):
-        for j in range(arr.shape[1]):
-            if arr[i, j] is None:
-                arr[i, j] = np.nan
 
 
 def get_features_inverse(metal_name, metal_names, outcolname='n_worms', use_log=True,

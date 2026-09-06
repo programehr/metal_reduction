@@ -264,3 +264,9 @@ def get_timeseries(df, metal_names=None):
     del new_df['stage']
     return new_df
 
+
+def none_to_nan(arr):
+    for i in range(arr.shape[0]):
+        for j in range(arr.shape[1]):
+            if arr[i, j] is None:
+                arr[i, j] = np.nan

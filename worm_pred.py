@@ -1,7 +1,8 @@
 import numpy as np
 import pandas as pd
 
-from experiments import get_features_inverse, none_to_nan
+from experiments import get_features_inverse
+from utils import none_to_nan
 from metals import metal_names
 from modeling import run_model_df_repeat
 from regressors import get_models_gen
